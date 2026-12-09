@@ -3,7 +3,7 @@
 ## What this is
 
 AI hiring suite: semantic resume screening for recruiters + resume-derived
-practice interviews for candidates. Accepted at ICCCNT 2025.
+practice interviews for candidates. Presented at IEEE ICCCNT 2025 (in press).
 
 Under active revamp — see the phased GitHub issues (#7–#12) and the "What's
 actually true" section below before trusting any feature description.
@@ -152,7 +152,7 @@ short version:
 - Root: `README.md`, `CLAUDE.md`, `LICENSE`, `.gitignore`. `supabase/`
   migrations land here (issue #8).
 
-## What's actually true (audit findings — the README oversells)
+## What's actually true (audit findings; the README now describes the current code)
 
 - **The "MobileNetV2 emotion/stress detection" is not wired up.** The 22.7MB
   `.h5` model (`api/student/emotion_stress_model.h5`) is never loaded by any

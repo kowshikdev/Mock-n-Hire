@@ -1,10 +1,14 @@
 # Mock'n-Hire: An AI-Powered Hiring Suite
 
-[![Conference](https://img.shields.io/badge/ICCCNT%202025-Accepted-blue)](https://16icccnt.com/)
+[![Conference](https://img.shields.io/badge/IEEE%20ICCCNT%202025-Presented-blue)](https://16icccnt.com/)
 
-[cite_start]**Mock'n-Hire** is a comprehensive AI framework designed to streamline the modern hiring process by integrating automated, semantic resume screening with real-time, emotion-aware mock interview feedback[cite: 73, 61]. [cite_start]The platform empowers recruiters with customizable, unbiased candidate ranking and equips candidates with personalized tools to improve their interview readiness[cite: 78, 96].
+**Mock'n-Hire** pairs LLM-based résumé screening for recruiters with adaptive, spoken practice
+interviews for candidates.
 
-[cite_start]This project has been accepted for presentation at the **2025 16th International Conference on Computing Communication and Networking Technologies (ICCCNT)**[cite: 7, 414].
+The research version was presented at the **16th International Conference on Computing,
+Communication and Networking Technologies (ICCCNT 2025)**; the paper is in press (see
+[Publication](#-publication)). The code in this repository has since been rebuilt, so it
+differs from the system described in the paper; see [Paper vs. this repo](#paper-vs-this-repo).
 
 ***
 
@@ -20,22 +24,65 @@ Here is a look at the Mock'n-Hire platform in action.
 
 ## ✨ Key Features
 
-* [cite_start]**AI-Powered Resume Ranking:** Utilizes advanced language models to parse resumes and rank candidates based on semantic relevance to the job description, moving beyond simple keyword matching[cite: 74, 162].
-* [cite_start]**Custom Recruiter Weighting:** Allows recruiters to define the importance of different sections like **Experience, Projects, and Certifications** to tailor the screening process to specific roles[cite: 139, 164].
-* [cite_start]**Personalized Mock Interviews:** Automatically generates interview questions (**Technical, HR, Situational**) based on the candidate's own resume, ensuring a relevant and effective practice session[cite: 74, 172].
-* [cite_start]**Real-Time Emotion & Stress Analysis:** Employs a **MobileNetV2** deep learning model to analyze a candidate's video feed during mock interviews, providing instant, objective feedback on emotional cues and stress levels[cite: 75, 176].
-* [cite_start]**Comprehensive Dashboards:** Offers intuitive interfaces for both recruiters to manage screenings and for candidates to practice interviews and review detailed performance reports[cite: 251].
-* [cite_start]**High Accuracy:** The system achieves **86.4% precision** in top-10 resume selection and over **82% accuracy** in stress identification, closely mirroring the judgment of human recruiters[cite: 77, 306, 327].
+**For recruiters**
+
+* **LLM résumé ranking:** each résumé is scored against the job description by an LLM that
+  returns a structured verdict built from experience and project sub-scores, with
+  recruiter-set weights.
+* **Robust résumé parsing:** PDF and DOCX, including two-column layouts and DOCX tables.
+
+**For candidates**
+
+* **Time-boxed, adaptive practice interviews:** pick 15, 30 or 45 minutes. The session plans
+  warm-up, technical, behavioural, situational and closing phases, and adjusts difficulty
+  with a 2-down/1-up staircase over five named tiers.
+* **A spoken conversation, not a form:** the interviewer speaks each question (Groq TTS with
+  a browser fallback), end-of-turn is detected from silence, and answers are transcribed with
+  Whisper.
+* **Grounded questions:** an optional job description drives a résumé-vs-role gap analysis,
+  and a background research agent (deepagents + Tavily) can ground technical questions in
+  the named company's real interview themes.
+* **Rubric feedback:** each answer is scored on relevance, specificity, depth, structure and
+  evidence. The final score is difficulty-weighted. Speaking pace is shown as private coaching
+  and never affects the score.
+* **Video is never recorded,** and no emotion is inferred from the candidate's face or voice.
+
+***
+
+## 📊 Paper results
+
+From the ICCCNT 2025 paper (250 anonymised résumés, 5 job descriptions):
+
+| Metric | Result |
+| --- | --- |
+| Precision@10 (résumé ranking) | 86.4% |
+| Top-5 accuracy | 88.2% |
+| MRR | 0.79 |
+| Stress identification accuracy | 82% |
+
+### Paper vs. this repo
+
+The paper's system included a MobileNetV2 model for emotion and stress detection from the
+interview video. That component has been **removed** from this codebase: under EU AI Act
+Article 5(1)(f), inferring emotions of people in workplace and recruitment settings is
+prohibited. The stress figure above is a result of the paper's system and is not produced
+by the current code. The paper's semantic-matching pipeline has likewise been replaced by
+the structured LLM ranking described above.
 
 ***
 
 ## 🏗️ System Architecture
 
-The platform is built on a scalable, cloud-native architecture that cleanly separates the frontend, backend, and AI models.
-
-1.  **Resume Screening Workflow:** A recruiter uploads a batch of resumes. [cite_start]The **FastAPI** backend uses a Large Language Model (e.g., Mistral-8x7B) to parse, analyze, and score each resume against the job description and custom weights[cite: 268, 281]. The ranked list of candidates is then displayed on the recruiter's dashboard.
-2.  **Mock Interview Workflow:** A candidate starts a mock interview session. [cite_start]The backend generates personalized questions based on their resume[cite: 282]. [cite_start]As the candidate records video responses, the feed is processed in real-time by a **MobileNetV2** model to detect emotions and calculate a stress score[cite: 283].
-3.  [cite_start]**Data & Authentication:** All user data, resumes, job postings, and analytics are securely managed using **Supabase**, which provides the PostgreSQL database, storage, and user authentication[cite: 76, 185].
+1. **Résumé screening:** a recruiter uploads a batch of résumés. The FastAPI backend parses
+   each one, asks the LLM for a structured score against the job description and the
+   recruiter's weights, and returns a ranked list to the dashboard.
+2. **Practice interview:** `POST /interview/sessions` opens a session with a fixed
+   self-introduction question while a background job prepares role-specific material. Each
+   turn is one REST round-trip (`POST /interview/sessions/{id}/turn`, audio in the body):
+   transcribe, assess, choose the next question. `GET /interview/sessions/{id}/report`
+   returns the rubric report.
+3. **Data & auth:** Supabase provides Postgres, storage (with row-level security scoped to
+   the session owner) and authentication.
 
 ***
 
@@ -43,10 +90,10 @@ The platform is built on a scalable, cloud-native architecture that cleanly sepa
 
 | Category | Technologies |
 | :--- | :--- |
-| **Frontend** | Next.js, React, Tailwind CSS |
+| **Frontend** | Next.js, React, TypeScript, Tailwind CSS |
 | **Backend** | Python, FastAPI |
-| **AI/ML** | Large Language Models (Mistral-8x7B), Sentence Transformers, MobileNetV2, TensorFlow |
-| **Database & Cloud** | Supabase, PostgreSQL |
+| **AI/ML** | Groq-hosted LLMs (`llama-3.1-8b-instant`, `openai/gpt-oss-120b`), Whisper (`whisper-large-v3-turbo`), Groq TTS, deepagents, Tavily |
+| **Database & Cloud** | Supabase (Postgres, storage, auth), Railway (API), Vercel (UI) |
 
 ***
 
@@ -64,8 +111,8 @@ Follow these instructions to set up and run the project locally.
 
 1.  **Clone the repository:**
     ```bash
-    git clone [https://github.com/your-username/mock-n-hire.git](https://github.com/your-username/mock-n-hire.git)
-    cd mock-n-hire
+    git clone https://github.com/kowshikdev/Mock-n-Hire.git
+    cd Mock-n-Hire
     ```
 
 2.  **Setup the Backend (`api/`):**
@@ -92,7 +139,7 @@ Follow these instructions to set up and run the project locally.
 
 4.  **Environment Variables:**
     * Create a `.env.local` file in `ui/` for the frontend and add your Supabase project URL and anon key.
-    * Create a `.env` file in `api/` for the backend with any necessary API keys.
+    * Create a `.env` file in `api/` for the backend: `LLM_API_KEY` (Groq) is required; `TAVILY_API_KEY` is optional. See `CLAUDE.md` for the model and TTS variables.
 
 ### Running the Application
 
@@ -134,10 +181,30 @@ in one repository.
 
 This project was developed by researchers from Amrita Vishwa Vidyapeetham, India.
 
-* **Kowshik Naidu Padala** 
-* **Rahul Thota** 
-* **Teja Sai Sathwik Peruri** 
-* **Anjali T** 
+* **Kowshik Padala**
+* **Rahul Thota**
+* **Teja Sai Sathwik Peruri**
+* **Anjali T**
+
+***
+
+## 📜 Publication
+
+K. Padala, R. Thota, P. T. S. Sathwik, Anjali T. **"Mock'n-Hire: An AI System for Automated
+Resume Screening and Real-Time Emotion-Aware Interview Feedback."** 16th International
+Conference on Computing, Communication and Networking Technologies (ICCCNT 2025), IEEE.
+Paper ID 9838. Presented; in press.
+
+```bibtex
+@inproceedings{padala2025mocknhire,
+  author    = {Padala, Kowshik and Thota, R. and Sathwik, P. T. S. and T, Anjali},
+  title     = {Mock'n-Hire: An AI System for Automated Resume Screening and Real-Time Emotion-Aware Interview Feedback},
+  booktitle = {16th International Conference on Computing, Communication and Networking Technologies (ICCCNT)},
+  publisher = {IEEE},
+  year      = {2025},
+  note      = {In press}
+}
+```
 
 ***
 
